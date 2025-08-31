@@ -1,0 +1,27 @@
+# Default Homebrew MySQL server config
+[mysqld]
+# Only allow connections from localhost
+bind-address = 0.0.0.0 
+
+#default-character-set=uft8mb4
+#default-collation=uft8mb4_unicode_ci
+#character-set-server=uft8mb4
+#collation-server=uft8mb4_unicode_ci
+
+#validate_password_mixed_case_count = 0
+
+# validate_password_policy = 0
+
+log_output=FILE
+#log = /usr/local/var/log/mysql-query.log
+general_log_file = /var/log/mysql/mysql-query.log
+general_log = 0
+
+#sql_mode='ONLY_FULL_GROUP_BY,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'
+
+[mysql]
+# default-character-set=uft8mb4
+
+[client]
+# default-character-set=uft8mb4
+

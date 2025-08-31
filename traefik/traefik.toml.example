@@ -1,0 +1,72 @@
+debug = false
+defaultEntryPoints = ["http", "https"]
+
+[entryPoints]
+  [entryPoints.traefik]
+  address = ":8080"
+  [entryPoints.http]
+  address = ":80"
+  [entryPoints.https]
+  address = ":443"
+  [entryPoints.https.tls]
+    [[entryPoints.https.tls.certificates]]
+    certFile = "/etc/certs/dev.localhost.pem"
+    keyFile = "/etc/certs/dev.localhost.key"
+
+[accessLog]
+  filePath = "/var/log/access.log"
+  [accessLog.filters]
+  statusCodes = ["300-399", "400-421", "423-499", "500-599"]
+  retryAttempts = true
+  minDuration = "100ms"
+  [accessLog.fields.headers]
+    [accessLog.fields.headers.names]
+    Referer = "drop"
+    User-Agent = "drop"
+  [accessLog.fields.names]
+  ClientUsername = "drop"
+  StartLocal = "keep"
+  StartUTC = "drop"
+  FrontendName = "drop"
+  BackendURL = "drop"
+  RequestAddr = "keep"
+  RequestHost = "keep"
+
+[api]
+dashboard = true
+endpoint = "traefik"
+debug = false 
+
+[ping]
+endpoint = "traefik"
+
+[respondingTimeouts]
+readTimeout = 0
+writeTimeout = 0
+
+[forwardingTimeouts]
+dialTimeout = 0
+responseHeaderTimeout = 0
+
+################################################################################
+[docker]
+endpoint = "unix:///var/run/docker.sock"
+
+################################################################################
+[file]
+
+[backends]
+  # [backends.backend-traefik]
+  #   [backends.backend-traefik.servers.server0]
+  #   url = "http://127.0.0.1:8080"
+  #   weight = 1
+
+[frontends]
+  # [frontends.frontend-traefik]
+  # backend = "backend-traefik"
+  # passHostHeader = true
+  #   [frontends.frontend-traefik.routes.all]
+  #   rule = "Host:traefik.dev.localhost"
+  #   [frontends.frontend-traefik.whiteList]
+  #   sourceRange = ["127.0.0.1/32", "172.17.0.0/16"]
+  #   useXForwardedFor = true
