@@ -1,0 +1,95 @@
+version: "2"
+name: local
+
+x-local-base: &base-service
+  restart: unless-stopped
+  # network_mode: bridge
+  domainname: ${DOMAIN_NAME:?error}
+  environment: &base-env
+    TZ: Asia/Taipei
+  logging:
+    driver: json-file
+    options:
+      max-size: 1m
+      max-file: 2
+
+services:
+  rsyslog:
+    <<: *base-service
+    container_name: rsyslog
+    image: rsyslog/syslog_appliance_alpine
+    volumes:
+      - ../rsyslog/rsyslog.conf:/etc/rsyslog.conf
+      - ../rsyslog/rsyslog.conf.d:/etc/rsyslog.conf.d
+      - ../rsyslog/config:/config
+      - ../rsyslog/logs:/logs
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    hostname: syslog
+    networks:
+      default:
+        aliases:
+          - syslog.${DOMAIN_NAME}
+    ports:
+      - 514:514
+      - 514:514/udp
+    labels:
+      - traefik.enable=false
+
+  dnsmasq:
+    <<: *base-service
+    container_name: dnsmasq
+    image: jpillora/dnsmasq
+    volumes:
+      - ../dnsmasq/dnsmasq.conf:/etc/dnsmasq.conf
+      - ../dnsmasq/resolv.conf:/opt/resolv.conf
+    env_file: ../dnsmasq/.env
+    ports:
+      - 53:53
+      - 53:53/udp
+      # - 8080:8080
+    cap_add:
+      - NET_ADMIN
+    labels:
+      - traefik.port=8080
+      - traefik.frontend.rule=Host:dnsmasq.${DOMAIN_NAME}
+      - traefik.frontend.whiteList.sourceRange=127.0.0.1/32,172.0.0.0/8,192.168.65.0/24
+
+  traefik:
+    <<: *base-service
+    container_name: traefik
+    image: traefik:alpine
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/certs:/etc/certs:ro
+      - ../traefik:/etc/traefik
+    environment:
+      TZ: Asia/Taipei
+    ports:
+      - 80:80
+      - 443:443
+      - 2015:80
+    labels:
+      - traefik.port=8080
+      - traefik.frontend.rule=Host:traefik.${DOMAIN_NAME}
+      - traefik.tags=local
+      - traefik.frontend.whiteList.sourceRange=127.0.0.1/32,172.0.0.0/8,192.168.65.0/24
+
+  mysql:
+    <<: *base-service
+    container_name: mysql
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    volumes:
+      - ../mysql/mysql_data:/var/lib/mysql
+      - ../mysql/my.cnf:/etc/my.cnf
+    env_file: ../mysql/.env
+    hostname: mysql
+    networks:
+      default:
+        aliases:
+          - mysql.${DOMAIN_NAME}
+    ports:
+      - 3306:3306
+    labels:
+      - traefik.enable=false
